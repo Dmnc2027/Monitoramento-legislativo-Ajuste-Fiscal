@@ -6,6 +6,8 @@ import re
 import unicodedata
 from datetime import date
 import requests
+from io import BytesIO
+from pypdf import PdfReader
 
 INICIO = "2026-12-07"
 CAMARA = "https://dadosabertos.camara.leg.br/api/v2/proposicoes"
@@ -72,6 +74,44 @@ def senado():
         raise ValueError("Resposta inesperada do Senado")
     return [x for x in dados if x.get("casaIdentificadora") == "SF"
             and INICIO <= str(x.get("dataApresentacao", ""))[:10] <= date.today().isoformat()]
+
+def extrair_texto_pdf(url):
+
+    if not url:
+        return ""
+
+    try:
+        resposta = SESSION.get(
+            url,
+            timeout=60
+        )
+
+        resposta.raise_for_status()
+
+        if not resposta.content.startswith(b"%PDF"):
+            print("Documento nao esta em formato PDF")
+            return ""
+
+        leitor = PdfReader(BytesIO(resposta.content))
+
+        textos = []
+
+        for pagina in leitor.pages:
+            texto = pagina.extract_text() or ""
+            textos.append(texto)
+
+        texto_completo = "\n".join(textos)
+
+        print(
+            f"PDF processado: {len(leitor.pages)} paginas; "
+            f"{len(texto_completo)} caracteres extraidos"
+        )
+
+        return texto_completo
+
+    except Exception as erro:
+        print(f"Erro na leitura do PDF: {erro}")
+        return ""
 
 def detalhes_camara(item):
     # Consulta metadados do inteiro teor; não extrai PDF/DOC nesta versão.
