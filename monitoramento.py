@@ -326,6 +326,11 @@ def executar():
 
     total_examinadas = 0
     total_candidatas = 0
+    # Limite temporario para teste
+    LIMITE_TESTE = 5
+    total_processadas_teste = 0
+
+ 
 
     # CAMARA DOS DEPUTADOS
 
@@ -343,6 +348,11 @@ def executar():
 
             if identificador in controle["camara"]:
                 continue
+
+            if total_processadas_teste >= LIMITE_TESTE:
+                break
+
+            total_processadas_teste += 1
 
             ementa = item.get("ementa") or ""
 
