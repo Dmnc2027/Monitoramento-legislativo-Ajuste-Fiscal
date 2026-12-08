@@ -89,42 +89,190 @@ def normalizar(texto):
 
 
 def identificar_temas(texto, tipo):
+
     texto = normalizar(texto)
 
-    temas = TEMAS_PEC if tipo == "PEC" else TEMAS_PL
+    def contem(termos):
+        return any(
+            normalizar(termo) in texto
+            for termo in termos
+        )
 
     encontrados = []
 
-    termos_tributarios = [
-        "tribut",
-        "impost",
-        "contribuicao",
-        "incidencia",
-        "arrecadacao",
-        "fiscal"
-    ]
+    if tipo == "PEC":
 
-    for tema, palavras in temas.items():
+        criterios = {
 
-        correspondencia = any(
-            normalizar(p) in texto
-            for p in palavras
-        )
+            "Limite de crescimento das despesas": (
+                contem(["despesas", "gastos", "limite fiscal"])
+                and contem([
+                    "crescimento real",
+                    "limite de crescimento",
+                    "teto de crescimento"
+                ])
+            ),
 
-        if not correspondencia:
-            continue
+            "Emendas parlamentares": (
+                contem(["emendas parlamentares"])
+                and contem([
+                    "reducao", "limitacao",
+                    "corte", "diminuicao"
+                ])
+            ),
 
-        if tema == "Tributação das big techs":
+            "Fundos partidário e eleitoral": (
+                contem([
+                    "fundo partidario",
+                    "fundo eleitoral",
+                    "fundo especial de financiamento"
+                ])
+                and contem([
+                    "reducao", "corte",
+                    "limitacao", "diminuicao"
+                ])
+            ),
 
-            contexto_tributario = any(
-                termo in texto
-                for termo in termos_tributarios
+            "Fundeb": (
+                contem(["fundeb"])
+                and contem([
+                    "alimentacao escolar",
+                    "transporte escolar",
+                    "tempo integral",
+                    "jornada integral"
+                ])
+            ),
+
+            "Despesas administrativas": (
+                contem([
+                    "despesas administrativas",
+                    "gastos administrativos"
+                ])
+                and contem([
+                    "reducao", "corte",
+                    "limitacao", "diminuicao"
+                ])
+            ),
+
+            "Vinculações orçamentárias": (
+                contem([
+                    "vinculacao de receitas",
+                    "vinculacoes de receitas",
+                    "pisos obrigatorios",
+                    "pisos de despesas"
+                ])
+                and contem([
+                    "vedacao", "proibicao",
+                    "restricao", "criacao",
+                    "instituicao"
+                ])
+            ),
+
+            "Precatórios": (
+                contem(["precatorios"])
+                and contem([
+                    "negociacao",
+                    "acordo",
+                    "antecipacao",
+                    "valor devido"
+                ])
+            ),
+
+            "Fundo de investimentos": (
+                contem([
+                    "fundo de investimentos",
+                    "fundo para investimentos"
+                ])
+                and contem([
+                    "economia de despesas",
+                    "reducao de despesas",
+                    "contencao de gastos"
+                ])
             )
+        }
 
-            if not contexto_tributario:
-                continue
+    else:
 
-        encontrados.append(tema)
+        criterios = {
+
+            "Tributação das big techs": (
+                contem([
+                    "plataformas digitais",
+                    "grandes empresas de tecnologia",
+                    "big techs",
+                    "servicos digitais"
+                ])
+                and contem([
+                    "tributacao",
+                    "contribuicao",
+                    "imposto",
+                    "incidencia tributaria"
+                ])
+            ),
+
+            "CSLL dos bancos": (
+                contem([
+                    "csll",
+                    "contribuicao social sobre o lucro"
+                ])
+                and contem([
+                    "bancos",
+                    "instituicoes financeiras",
+                    "instituicoes bancarias"
+                ])
+                and contem([
+                    "aliquota",
+                    "majoracao",
+                    "elevacao",
+                    "aumento"
+                ])
+            ),
+
+            "Tributação da renda agrícola": (
+                contem([
+                    "atividade rural",
+                    "renda agricola",
+                    "rendimentos rurais"
+                ])
+                and contem([
+                    "altas rendas",
+                    "tributacao minima",
+                    "imposto de renda"
+                ])
+            ),
+
+            "Benefícios tributários": (
+                contem([
+                    "beneficios fiscais",
+                    "beneficios tributarios",
+                    "incentivos fiscais"
+                ])
+                and contem([
+                    "reducao",
+                    "corte",
+                    "limitacao"
+                ])
+            ),
+
+            "Compensação tributária": (
+                contem([
+                    "compensacao tributaria",
+                    "compensacao cruzada",
+                    "compensacao de tributos"
+                ])
+                and contem([
+                    "restricao",
+                    "vedacao",
+                    "limitacao",
+                    "contribuicoes previdenciarias"
+                ])
+            )
+        }
+
+    for tema, corresponde in criterios.items():
+
+        if corresponde:
+            encontrados.append(tema)
 
     return encontrados
 
