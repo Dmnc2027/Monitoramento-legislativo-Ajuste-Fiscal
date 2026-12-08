@@ -406,6 +406,27 @@ def consultar_senado(tipo):
 
     return proposicoes
 
+def consultar_detalhes_camara(id_proposicao):
+
+    url = f"{API}/{id_proposicao}"
+
+    resposta = requests.get(
+        url,
+        headers={"Accept": "application/json"},
+        timeout=30
+    )
+
+    resposta.raise_for_status()
+
+    dados = resposta.json().get("dados", {})
+
+    return {
+        "id": id_proposicao,
+        "ementa": dados.get("ementa", ""),
+        "ementaDetalhada": dados.get("ementaDetalhada", ""),
+        "urlInteiroTeor": dados.get("urlInteiroTeor", "")
+    }
+
 def executar():
     print("Iniciando monitoramento legislativo")
 
