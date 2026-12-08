@@ -142,8 +142,15 @@ def obter_json(url, params=None):
     return r.json()
 
 def camara(tipo):
-    params = {"siglaTipo": tipo, "dataInicio": INICIO, "dataFim": date.today().isoformat(),
-              "itens": 100, "ordem": "ASC", "ordenarPor": "id"}
+    params = {
+        "siglaTipo": tipo,
+        "ano": 2026,
+        "dataInicio": INICIO,
+        "dataFim": date.today().isoformat(),
+        "itens": 100,
+        "ordem": "ASC",
+        "ordenarPor": "id"
+    }
     url = CAMARA
     vistos = set()
     while url:
