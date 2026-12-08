@@ -190,12 +190,7 @@ def consultar_senado(tipo):
 
     url = "https://legis.senado.leg.br/dadosabertos/processo"
 
-    parametros = {
-        "sigla": tipo,
-        "casa": "SF",
-        "dataInicioApresentacao": "2026-12-07",
-        "dataFimApresentacao": datetime.now().strftime("%Y-%m-%d")
-    }
+    parametros = {}
 
     resposta = requests.get(
         url,
