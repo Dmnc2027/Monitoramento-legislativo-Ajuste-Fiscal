@@ -33,3 +33,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python monitoramento.py
+
+      - name: Salvar historico de proposicoes
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add proposicoes_examinadas.json
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Atualizar historico de proposicoes examinadas"
+            git push
+          else
+            echo "Nenhuma alteracao no historico"
+          fi
