@@ -468,22 +468,6 @@ def executar():
 
     for tipo in ["PEC", "PL", "PLP"]:
 
-        print("\nTESTE DE CONSULTA AO INTEIRO TEOR")
-
-    detalhes = consultar_detalhes_camara(2662639)
-
-    print("Proposicao: PL 6155/2026")
-
-    print(
-        "Ementa detalhada:",
-        detalhes["ementaDetalhada"]
-    )
-
-    print(
-        "Endereco do inteiro teor:",
-        detalhes["urlInteiroTeor"]
-    )
-        
         print(f"\nConsultando Senado - {tipo}")
 
         proposicoes = consultar_senado(tipo)
@@ -512,10 +496,10 @@ def executar():
 
                 print(
                     "Link: "
-                    f"https://legis.senado.leg.br/dadosabertos/processo/"
+                    "https://legis.senado.leg.br/dadosabertos/processo/"
                     f"{proposicao.get('id')}"
                 )
-    
+
     print("\nMonitoramento concluido")
 
 
