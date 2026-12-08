@@ -186,6 +186,54 @@ def consultar_camara(tipo, ano):
 
     return proposicoes
 
+def consultar_senado(tipo):
+
+    url = "https://legis.senado.leg.br/dadosabertos/processo"
+
+    parametros = {
+        "sigla": tipo,
+        "casa": "SF",
+        "dataInicioApresentacao": "2026-12-07",
+        "dataFimApresentacao": datetime.now().strftime("%Y-%m-%d")
+    }
+
+    resposta = requests.get(
+        url,
+        params=parametros,
+        headers={"Accept": "application/json"},
+        timeout=60
+    )
+
+    resposta.raise_for_status()
+
+    dados = resposta.json()
+
+    if not isinstance(dados, list):
+        raise ValueError(
+            "Formato inesperado na resposta da API do Senado"
+        )
+
+    proposicoes = []
+
+    for item in dados:
+
+        identificacao = item.get("identificacao", "")
+
+        if not identificacao.startswith(tipo + " "):
+            continue
+
+        if item.get("casaIdentificadora") != "SF":
+            continue
+
+        proposicoes.append(item)
+
+    print(
+        f"Senado - {tipo}: "
+        f"{len(proposicoes)} proposicoes consultadas"
+    )
+
+    return proposicoes
+
 def executar():
     print("Iniciando monitoramento legislativo")
 
@@ -223,6 +271,42 @@ def executar():
                     f"Link: {proposicao.get('uri')}"
                 )
 
+ print("\nIniciando consulta ao Senado Federal")
+
+    for tipo in ["PEC", "PL", "PLP"]:
+
+        print(f"\nConsultando Senado - {tipo}")
+
+        proposicoes = consultar_senado(tipo)
+
+        for proposicao in proposicoes:
+
+            ementa = proposicao.get("ementa", "")
+
+            temas = identificar_temas(ementa, tipo)
+
+            if temas:
+
+                print("\nPROPOSICAO POTENCIALMENTE RELEVANTE")
+
+                print(
+                    f"Proposicao: "
+                    f"{proposicao.get('identificacao')}"
+                )
+
+                print(f"Ementa: {ementa}")
+
+                print("Temas identificados:")
+
+                for tema in temas:
+                    print(f"- {tema}")
+
+                print(
+                    "Link: "
+                    f"https://legis.senado.leg.br/dadosabertos/processo/"
+                    f"{proposicao.get('id')}"
+                )
+    
     print("\nMonitoramento concluido")
 
 
