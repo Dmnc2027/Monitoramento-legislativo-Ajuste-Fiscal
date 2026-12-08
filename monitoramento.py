@@ -137,9 +137,32 @@ def identificar(texto, tipo):
             if all(any(normalizar(t) in texto for t in grupo) for grupo in grupos)]
 
 def obter_json(url, params=None):
-    r = SESSION.get(url, params=params, timeout=60)
-    r.raise_for_status()
-    return r.json()
+
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
+
+    politica = Retry(
+        total=4,
+        backoff_factor=2,
+        status_forcelist=[429, 500, 502, 503, 504],
+        allowed_methods=["GET"],
+        respect_retry_after_header=True
+    )
+
+    adaptador = HTTPAdapter(max_retries=politica)
+
+    sessao = requests.Session()
+    sessao.mount("https://", adaptador)
+
+    resposta = sessao.get(
+        url,
+        params=params,
+        timeout=60
+    )
+
+    resposta.raise_for_status()
+
+    return resposta.json()
 
 def camara(tipo):
     params = {
