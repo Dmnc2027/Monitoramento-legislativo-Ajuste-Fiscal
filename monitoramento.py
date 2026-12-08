@@ -169,6 +169,14 @@ def exibir(casa, identificacao, ementa, temas, link, inteiro_teor=""):
     if inteiro_teor:
         print(f"Inteiro teor (endereço, não analisado): {inteiro_teor}")
     print("Classificação: preliminar; exige conferência humana")
+   
+    criar_alerta(
+        casa=casa,
+        identificacao=identificacao,
+        temas=temas,
+        ementa=ementa,
+        link=link
+    )
 
 def executar():
     if date.today().isoformat() < INICIO:
