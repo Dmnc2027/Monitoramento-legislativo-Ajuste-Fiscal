@@ -2,6 +2,8 @@
 Fase de validação: imprime candidatos, não envia alertas.
 """
 import os
+import json
+from pathlib import Path
 import re
 import unicodedata
 from datetime import date
@@ -36,6 +38,30 @@ REGRAS = {
   "Compensação tributária": [["compensacao tributaria", "compensacao cruzada", "compensacao de tributos"], ["restr", "ved", "limit", "contribuicoes previdenciarias"]],
  }
 }
+
+ARQUIVO_CONTROLE = Path("proposicoes_examinadas.json")
+
+
+def carregar_controle():
+
+    if not ARQUIVO_CONTROLE.exists():
+        return {"camara": {}, "senado": {}}
+
+    with open(ARQUIVO_CONTROLE, "r", encoding="utf-8") as arquivo:
+        dados = json.load(arquivo)
+
+    return dados
+
+
+def salvar_controle(controle):
+
+    with open(ARQUIVO_CONTROLE, "w", encoding="utf-8") as arquivo:
+        json.dump(
+            controle,
+            arquivo,
+            ensure_ascii=False,
+            indent=2
+        )
 
 def normalizar(texto):
     texto = unicodedata.normalize("NFD", str(texto or "").lower())
