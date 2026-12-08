@@ -190,7 +190,11 @@ def consultar_senado(tipo):
 
     url = "https://legis.senado.leg.br/dadosabertos/processo"
 
-    parametros = {}
+    parametros = {
+        "dataInicioApresentacao": "2026-12-07",
+        "dataFimApresentacao": datetime.now().strftime("%Y-%m-%d"),
+        "casa": "SF"
+    }
 
     resposta = requests.get(
         url,
@@ -203,35 +207,19 @@ def consultar_senado(tipo):
 
     dados = resposta.json()
 
-    print(f"Senado - {tipo}: resposta recebida")
-
-    print(f"Tipo de resposta: {type(dados).__name__}")
-
-    if isinstance(dados, list):
-        print(f"Total de registros recebidos: {len(dados)}")
-
-        if dados:
-            print(f"Primeiro registro: {dados[0]}")
-
-    elif isinstance(dados, dict):
-        print(f"Campos retornados: {list(dados.keys())}")
-    
     if not isinstance(dados, list):
         raise ValueError(
-            "Formato inesperado na resposta da API do Senado"
+            "Formato inesperado na resposta do Senado"
         )
+
+    print(
+        f"Senado: {len(dados)} registros recebidos "
+        f"para o periodo consultado"
+    )
 
     proposicoes = []
 
     for item in dados:
-
-        data_apresentacao = item.get("dataApresentacao", "")
-
-        if not data_apresentacao:
-            continue
-
-        if data_apresentacao[:10] < "2026-12-07":
-            continue
 
         identificacao = item.get("identificacao", "")
 
@@ -239,6 +227,16 @@ def consultar_senado(tipo):
             continue
 
         if item.get("casaIdentificadora") != "SF":
+            continue
+
+        data_apresentacao = item.get(
+            "dataApresentacao", ""
+        )
+
+        if not data_apresentacao:
+            continue
+
+        if data_apresentacao[:10] < "2026-12-07":
             continue
 
         proposicoes.append(item)
