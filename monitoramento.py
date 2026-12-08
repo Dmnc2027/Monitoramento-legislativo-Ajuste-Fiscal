@@ -208,6 +208,19 @@ def consultar_senado(tipo):
 
     dados = resposta.json()
 
+    print(f"Senado - {tipo}: resposta recebida")
+
+    print(f"Tipo de resposta: {type(dados).__name__}")
+
+    if isinstance(dados, list):
+        print(f"Total de registros recebidos: {len(dados)}")
+
+        if dados:
+            print(f"Primeiro registro: {dados[0]}")
+
+    elif isinstance(dados, dict):
+        print(f"Campos retornados: {list(dados.keys())}")
+    
     if not isinstance(dados, list):
         raise ValueError(
             "Formato inesperado na resposta da API do Senado"
