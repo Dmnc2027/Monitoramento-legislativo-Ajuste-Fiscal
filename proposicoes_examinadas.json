@@ -1,4 +1,25 @@
 {
-  "camara": {},
+  "camara": {
+    "2631190": {
+      "proposicao": "PEC 13/2026",
+      "data_exame": "2026-12-08",
+      "temas": []
+    },
+    "251286": {
+      "proposicao": "PL 3453/2004",
+      "data_exame": "2026-12-08",
+      "temas": []
+    },
+    "345090": {
+      "proposicao": "PL 474/2007",
+      "data_exame": "2026-12-08",
+      "temas": []
+    },
+    "357364": {
+      "proposicao": "PL 1418/2007",
+      "data_exame": "2026-12-08",
+      "temas": []
+    }
+  },
   "senado": {}
 }
