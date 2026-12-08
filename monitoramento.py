@@ -1,0 +1,166 @@
+import requests
+import re
+import unicodedata
+from datetime import datetime
+
+# MONITORAMENTO LEGISLATIVO - AJUSTE FISCAL
+# Primeira versão: Câmara dos Deputados
+
+API = "https://dadosabertos.camara.leg.br/api/v2/proposicoes"
+
+TEMAS_PEC = {
+    "Limite de crescimento das despesas": [
+        "crescimento real das despesas",
+        "limite de crescimento das despesas",
+        "arcabouço fiscal",
+        "divida publica"
+    ],
+    "Emendas parlamentares": [
+        "reducao das emendas parlamentares",
+        "limite para emendas parlamentares",
+        "corte de emendas parlamentares"
+    ],
+    "Fundos partidário e eleitoral": [
+        "reducao do fundo partidario",
+        "reducao do fundo eleitoral",
+        "corte do fundo eleitoral"
+    ],
+    "Fundeb": [
+        "fundeb alimentacao escolar",
+        "fundeb transporte escolar",
+        "fundeb tempo integral"
+    ],
+    "Despesas administrativas": [
+        "reducao das despesas administrativas",
+        "corte de despesas administrativas"
+    ],
+    "Vinculações orçamentárias": [
+        "novas vinculacoes de receitas",
+        "pisos obrigatorios de despesas",
+        "vedacao de vinculacao de receitas"
+    ],
+    "Precatórios": [
+        "negociacao de precatorios",
+        "antecipacao de precatorios",
+        "pagamento de precatorios"
+    ],
+    "Fundo de investimentos": [
+        "fundo de investimentos",
+        "economia de despesas investimentos"
+    ]
+}
+
+TEMAS_PL = {
+    "Tributação das big techs": [
+        "plataformas digitais",
+        "big techs",
+        "contribuicao digital"
+    ],
+    "CSLL dos bancos": [
+        "csll instituicoes financeiras",
+        "contribuicao social bancos",
+        "csll bancos"
+    ],
+    "Tributação da renda agrícola": [
+        "renda agricola altas rendas",
+        "rendimentos atividade rural",
+        "tributacao minima atividade rural"
+    ],
+    "Benefícios tributários": [
+        "reducao de beneficios fiscais",
+        "corte de beneficios tributarios",
+        "divida publica beneficios fiscais"
+    ],
+    "Compensação tributária": [
+        "compensacao cruzada",
+        "compensacao tributaria previdenciaria",
+        "restricao a compensacao tributaria"
+    ]
+}
+
+
+def normalizar(texto):
+    texto = unicodedata.normalize("NFD", texto.lower())
+    texto = "".join(
+        c for c in texto
+        if unicodedata.category(c) != "Mn"
+    )
+    return re.sub(r"\s+", " ", texto)
+
+
+def identificar_temas(texto, tipo):
+    texto = normalizar(texto)
+
+    temas = TEMAS_PEC if tipo == "PEC" else TEMAS_PL
+
+    encontrados = []
+
+    for tema, palavras in temas.items():
+        if any(normalizar(p) in texto for p in palavras):
+            encontrados.append(tema)
+
+    return encontrados
+
+
+def consultar_camara(tipo, ano):
+    parametros = {
+        "siglaTipo": tipo,
+        "ano": ano,
+        "itens": 100,
+        "ordem": "DESC",
+        "ordenarPor": "id"
+    }
+
+    resposta = requests.get(
+        API,
+        params=parametros,
+        timeout=30
+    )
+
+    resposta.raise_for_status()
+
+    return resposta.json().get("dados", [])
+
+
+def executar():
+    print("Iniciando monitoramento legislativo")
+
+    ano = datetime.now().year
+
+    for tipo in ["PEC", "PL", "PLP"]:
+
+        print(f"\nConsultando {tipo}")
+
+        proposicoes = consultar_camara(tipo, ano)
+
+        for proposicao in proposicoes:
+
+            ementa = proposicao.get("ementa", "")
+
+            temas = identificar_temas(ementa, tipo)
+
+            if temas:
+
+                print("\nPROPOSICAO POTENCIALMENTE RELEVANTE")
+
+                print(
+                    f"Proposicao: {tipo} "
+                    f"{proposicao.get('numero')}/{ano}"
+                )
+
+                print(f"Ementa: {ementa}")
+
+                print("Temas identificados:")
+
+                for tema in temas:
+                    print(f"- {tema}")
+
+                print(
+                    f"Link: {proposicao.get('uri')}"
+                )
+
+    print("\nMonitoramento concluido")
+
+
+if __name__ == "__main__":
+    executar()
