@@ -270,6 +270,27 @@ def executar():
             temas = identificar(ementa, tipo)
             if temas:
                 detalhe, url_teor = detalhes_camara(item)
+
+                # Analise do inteiro teor
+                if url_teor:
+                    texto_pdf = extrair_texto_pdf(url_teor)
+
+                    if texto_pdf:
+                        resultados = analisar_por_trechos(
+                            texto_pdf, tipo
+                        )
+
+                        temas = sorted(
+                            set(temas) | set(resultados.keys())
+                        )
+
+                        for tema, trechos in resultados.items():
+                            print(
+                                f"Medida identificada: {tema}"
+                            )
+                            print(
+                                f"Trecho: {trechos[0][:300]}"
+                            )
                 # Ementa detalhada pode revelar temas adicionais.
                 temas = sorted(set(temas + identificar((ementa or "") + " " + (detalhe or ""), tipo)))
                 exibir("Câmara", f"{tipo} {item.get('numero')}/{item.get('ano')}", ementa,
