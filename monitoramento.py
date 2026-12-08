@@ -309,68 +309,203 @@ def exibir(casa, identificacao, ementa, temas, link, inteiro_teor=""):
     )
 
 def executar():
-    
-    if date.today().isoformat() < INICIO:
-        raise RuntimeError("Data atual anterior ao início do monitoramento")
-    total = 0
+
+    print("Iniciando monitoramento legislativo")
+
+    controle = carregar_controle()
+
+    controle.setdefault("camara", {})
+    controle.setdefault("senado", {})
+
+    hoje = date.today().isoformat()
+
+    if hoje < INICIO:
+        raise RuntimeError(
+            "Data atual anterior ao inicio do monitoramento"
+        )
+
+    total_examinadas = 0
+    total_candidatas = 0
+
+    # CAMARA DOS DEPUTADOS
+
     for tipo in ("PEC", "PL", "PLP"):
+
+        print(f"\nConsultando Camara - {tipo}")
+
         quantidade = 0
+
         for item in camara(tipo):
+
             quantidade += 1
-            ementa = item.get("ementa", "")
-            temas = identificar(ementa, tipo)
+
+            identificador = str(item["id"])
+
+            if identificador in controle["camara"]:
+                continue
+
+            ementa = item.get("ementa") or ""
+
+            print(
+                f"Examinando {tipo} "
+                f"{item.get('numero')}/{item.get('ano')}"
+            )
+
+            # Recupera os detalhes da proposicao
+
+            detalhe, url_teor = detalhes_camara(item)
+
+            texto_analise = ementa + " " + (detalhe or "")
+
+            # Analisa o inteiro teor quando disponivel
+
+            if url_teor:
+
+                texto_pdf = extrair_texto_pdf(url_teor)
+
+                if not texto_pdf:
+
+                    print(
+                        "Texto integral nao extraido. "
+                        "Proposicao sera reexaminada."
+                    )
+
+                    continue
+
+                texto_normativo = separar_texto_normativo(
+                    texto_pdf
+                )
+
+                if not texto_normativo.strip():
+
+                    print(
+                        "Texto normativo vazio. "
+                        "Proposicao sera reexaminada."
+                    )
+
+                    continue
+
+                texto_analise = texto_normativo
+
+            else:
+
+                print(
+                    "Inteiro teor indisponivel. "
+                    "Proposicao sera reexaminada."
+                )
+
+                continue
+
+            # Identifica medidas por trechos
+
+            resultados = analisar_por_trechos(
+                texto_analise,
+                tipo
+            )
+
+            temas = sorted(resultados.keys())
+
             if temas:
-                detalhe, url_teor = detalhes_camara(item)
 
-                # Analise do inteiro teor
-                if url_teor:
-                    texto_pdf = extrair_texto_pdf(url_teor)
+                identificacao = (
+                    f"{tipo} "
+                    f"{item.get('numero')}/{item.get('ano')}"
+                )
 
-                    if texto_pdf:
+                print(
+                    f"CANDIDATO | Camara | {identificacao}"
+                )
 
-                        texto_normativo = separar_texto_normativo(
-                            texto_pdf
-                        )
+                for tema, trechos in resultados.items():
 
+                    print(f"Medida identificada: {tema}")
+
+                    if trechos:
                         print(
-                            f"Texto integral: {len(texto_pdf)} caracteres"
+                            f"Trecho: {trechos[0][:300]}"
                         )
 
-                        print(
-                            f"Texto normativo: {len(texto_normativo)} caracteres"
-                        )
+                exibir(
+                    "Câmara",
+                    identificacao,
+                    ementa,
+                    temas,
+                    item.get("uri", ""),
+                    url_teor
+                )
 
-                        resultados = analisar_por_trechos(
-                             texto_normativo, tipo
-                       )
+                total_candidatas += 1
 
-                        temas = sorted(
-                            set(temas) | set(resultados.keys())
-                        )
+            # Registra somente apos processamento completo
 
-                        for tema, trechos in resultados.items():
-                            print(f"Medida identificada: {tema}")
-                            print(f"Trecho: {trechos[0][:300]}")
-                # Ementa detalhada pode revelar temas adicionais.
-                temas = sorted(set(temas + identificar((ementa or "") + " " + (detalhe or ""), tipo)))
-                exibir("Câmara", f"{tipo} {item.get('numero')}/{item.get('ano')}", ementa,
-                       temas, item.get("uri", ""), url_teor)
-                total += 1
-        print(f"Câmara {tipo}: {quantidade} registros examinados")
+            controle["camara"][identificador] = {
+                "proposicao": (
+                    f"{tipo} "
+                    f"{item.get('numero')}/{item.get('ano')}"
+                ),
+                "data_exame": hoje,
+                "temas": temas
+            }
+
+            total_examinadas += 1
+
+        print(
+            f"Camara {tipo}: "
+            f"{quantidade} registros consultados"
+        )
+
+    # SENADO FEDERAL
+    # Mantem a consulta atual.
+    # O controle persistente sera integrado depois.
+
+    print("\nConsultando Senado Federal")
+
     registros = senado()
-    print(f"Senado: {len(registros)} registros no período")
+
+    print(
+        f"Senado: {len(registros)} registros no periodo"
+    )
+
     for item in registros:
+
         identificacao = item.get("identificacao", "")
+
         tipo = identificacao.split(" ", 1)[0]
+
         if tipo not in ("PEC", "PL", "PLP"):
             continue
-        ementa = item.get("ementa", "")
+
+        ementa = item.get("ementa") or ""
+
         temas = identificar(ementa, tipo)
+
         if temas:
-            exibir("Senado", identificacao, ementa, temas,
-                   f"{SENADO}/{item.get('id', '')}")
-            total += 1
-    print(f"Concluído: {total} candidatos temáticos; nenhum alerta enviado.")
+
+            exibir(
+                "Senado",
+                identificacao,
+                ementa,
+                temas,
+                f"{SENADO}/{item.get('id', '')}"
+            )
+
+            total_candidatas += 1
+
+    # SALVA O HISTORICO
+
+    salvar_controle(controle)
+
+    print("\nMonitoramento concluido")
+
+    print(
+        f"Novas proposicoes examinadas: "
+        f"{total_examinadas}"
+    )
+
+    print(
+        f"Candidatos tematicos: "
+        f"{total_candidatas}"
+    )
 
 if __name__ == "__main__":
     executar()
