@@ -99,7 +99,7 @@ def executar():
             if temas:
                 detalhe, url_teor = detalhes_camara(item)
                 # Ementa detalhada pode revelar temas adicionais.
-                temas = sorted(set(temas + identificar(ementa + " " + detalhe, tipo)))
+                temas = sorted(set(temas + identificar((ementa or "") + " " + (detalhe or ""), tipo)))
                 exibir("Câmara", f"{tipo} {item.get('numero')}/{item.get('ano')}", ementa,
                        temas, item.get("uri", ""), url_teor)
                 total += 1
