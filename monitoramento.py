@@ -217,6 +217,16 @@ def consultar_senado(tipo):
         f"para o periodo consultado"
     )
 
+    for item in dados:
+        print(
+            "Registro Senado:",
+            item.get("identificacao"),
+            "| Data:",
+            item.get("dataApresentacao"),
+            "| Casa:",
+            item.get("casaIdentificadora")
+        )
+
     proposicoes = []
 
     for item in dados:
