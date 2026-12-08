@@ -225,6 +225,14 @@ def consultar_senado(tipo):
 
     for item in dados:
 
+        data_apresentacao = item.get("dataApresentacao", "")
+
+        if not data_apresentacao:
+            continue
+
+        if data_apresentacao[:10] < "2026-12-07":
+            continue
+
         identificacao = item.get("identificacao", "")
 
         if not identificacao.startswith(tipo + " "):
