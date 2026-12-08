@@ -26,4 +26,6 @@ jobs:
         run: python -m pip install requests
 
       - name: Executar monitoramento legislativo
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python monitoramento.py
