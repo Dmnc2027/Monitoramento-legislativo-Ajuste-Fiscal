@@ -95,9 +95,36 @@ def identificar_temas(texto, tipo):
 
     encontrados = []
 
+    termos_tributarios = [
+        "tribut",
+        "impost",
+        "contribuicao",
+        "incidencia",
+        "arrecadacao",
+        "fiscal"
+    ]
+
     for tema, palavras in temas.items():
-        if any(normalizar(p) in texto for p in palavras):
-            encontrados.append(tema)
+
+        correspondencia = any(
+            normalizar(p) in texto
+            for p in palavras
+        )
+
+        if not correspondencia:
+            continue
+
+        if tema == "Tributação das big techs":
+
+            contexto_tributario = any(
+                termo in texto
+                for termo in termos_tributarios
+            )
+
+            if not contexto_tributario:
+                continue
+
+        encontrados.append(tema)
 
     return encontrados
 
