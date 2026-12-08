@@ -128,7 +128,6 @@ def identificar_temas(texto, tipo):
 
     return encontrados
 
-
 def consultar_camara(tipo, ano):
     parametros = {
         "siglaTipo": tipo,
