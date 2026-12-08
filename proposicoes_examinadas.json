@@ -176,6 +176,33 @@
       "proposicao": "PLP 336/2026",
       "data_exame": "2026-12-08",
       "temas": []
+    },
+    "2662735": {
+      "proposicao": "PL 6162/2026",
+      "data_exame": "2026-12-08",
+      "temas": [
+        "Benefícios tributários"
+      ]
+    },
+    "2662736": {
+      "proposicao": "PL 6163/2026",
+      "data_exame": "2026-12-08",
+      "temas": []
+    },
+    "2662738": {
+      "proposicao": "PL 6164/2026",
+      "data_exame": "2026-12-08",
+      "temas": []
+    },
+    "2662745": {
+      "proposicao": "PL 6165/2026",
+      "data_exame": "2026-12-08",
+      "temas": []
+    },
+    "2662746": {
+      "proposicao": "PL 6166/2026",
+      "data_exame": "2026-12-08",
+      "temas": []
     }
   },
   "senado": {}
