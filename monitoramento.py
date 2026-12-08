@@ -351,6 +351,17 @@ def executar():
 
             quantidade += 1
 
+            data_apresentacao = (
+                item.get("dataApresentacao") or ""
+            )[:10]
+
+            if not data_apresentacao:
+                print("Proposicao sem data. Ignorada.")
+                continue
+
+            if not (INICIO <= data_apresentacao <= hoje):
+                continue
+
             identificador = str(item["id"])
 
             if identificador in controle["camara"]:
