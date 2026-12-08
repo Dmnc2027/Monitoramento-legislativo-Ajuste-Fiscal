@@ -324,7 +324,7 @@ def executar():
 
                         for tema, trechos in resultados.items():
                             print(f"Medida identificada: {tema}")
-                            print(f"Trecho: {trechos[0][:300]}")                            )
+                            print(f"Trecho: {trechos[0][:300]}")
                 # Ementa detalhada pode revelar temas adicionais.
                 temas = sorted(set(temas + identificar((ementa or "") + " " + (detalhe or ""), tipo)))
                 exibir("Câmara", f"{tipo} {item.get('numero')}/{item.get('ano')}", ementa,
