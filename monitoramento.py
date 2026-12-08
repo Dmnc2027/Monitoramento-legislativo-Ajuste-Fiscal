@@ -301,9 +301,22 @@ def executar():
                     texto_pdf = extrair_texto_pdf(url_teor)
 
                     if texto_pdf:
-                        resultados = analisar_por_trechos(
-                            texto_pdf, tipo
-                        )
+
+    texto_normativo = separar_texto_normativo(
+        texto_pdf
+    )
+
+    print(
+        f"Texto integral: {len(texto_pdf)} caracteres"
+    )
+
+    print(
+        f"Texto normativo: {len(texto_normativo)} caracteres"
+    )
+
+    resultados = analisar_por_trechos(
+        texto_normativo, tipo
+    )
 
                         temas = sorted(
                             set(temas) | set(resultados.keys())
