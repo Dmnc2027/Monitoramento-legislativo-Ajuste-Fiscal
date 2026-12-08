@@ -136,7 +136,11 @@ def identificar(texto, tipo):
     return [nome for nome, grupos in REGRAS["PEC" if tipo == "PEC" else "PL"].items()
             if all(any(normalizar(t) in texto for t in grupo) for grupo in grupos)]
 
-politica = Retry(
+def obter_json(url, params=None):
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
+
+    politica = Retry(
         total=4,
         backoff_factor=2,
         status_forcelist=[429, 500, 502, 503, 504],
@@ -148,6 +152,7 @@ politica = Retry(
 
     sessao = requests.Session()
     sessao.mount("https://", adaptador)
+
     sessao.headers.update({
         "Accept": "application/json"
     })
