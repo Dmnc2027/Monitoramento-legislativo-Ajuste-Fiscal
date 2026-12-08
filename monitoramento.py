@@ -1,507 +1,123 @@
-import requests
+"""Monitoramento de propostas fiscais: Câmara e Senado. Python 3.12, requests.
+Fase de validação: imprime candidatos, não envia alertas.
+"""
+import os
 import re
 import unicodedata
-from datetime import datetime
+from datetime import date
+import requests
 
-# MONITORAMENTO LEGISLATIVO - AJUSTE FISCAL
-# Primeira versão: Câmara dos Deputados
+INICIO = "2026-12-07"
+CAMARA = "https://dadosabertos.camara.leg.br/api/v2/proposicoes"
+SENADO = "https://legis.senado.leg.br/dadosabertos/processo"
+SESSION = requests.Session()
+SESSION.headers.update({"Accept": "application/json", "User-Agent": "monitoramento-legislativo/1.0"})
 
-API = "https://dadosabertos.camara.leg.br/api/v2/proposicoes"
-
-TEMAS_PEC = {
-    "Limite de crescimento das despesas": [
-        "crescimento real das despesas",
-        "limite de crescimento das despesas",
-        "arcabouço fiscal",
-        "divida publica"
-    ],
-    "Emendas parlamentares": [
-        "reducao das emendas parlamentares",
-        "limite para emendas parlamentares",
-        "corte de emendas parlamentares"
-    ],
-    "Fundos partidário e eleitoral": [
-        "reducao do fundo partidario",
-        "reducao do fundo eleitoral",
-        "corte do fundo eleitoral"
-    ],
-    "Fundeb": [
-        "fundeb alimentacao escolar",
-        "fundeb transporte escolar",
-        "fundeb tempo integral"
-    ],
-    "Despesas administrativas": [
-        "reducao das despesas administrativas",
-        "corte de despesas administrativas"
-    ],
-    "Vinculações orçamentárias": [
-        "novas vinculacoes de receitas",
-        "pisos obrigatorios de despesas",
-        "vedacao de vinculacao de receitas"
-    ],
-    "Precatórios": [
-        "negociacao de precatorios",
-        "antecipacao de precatorios",
-        "pagamento de precatorios"
-    ],
-    "Fundo de investimentos": [
-        "fundo de investimentos",
-        "economia de despesas investimentos"
-    ]
+# Cada tema exige pelo menos um termo de CADA grupo; os termos podem ocorrer
+# em posições diferentes, portanto o resultado é apenas um candidato à revisão.
+REGRAS = {
+ "PEC": {
+  "Limite de crescimento das despesas": [["despesa", "gasto", "arcabouco fiscal"], ["crescimento real", "limite de crescimento", "teto de crescimento"]],
+  "Emendas parlamentares": [["emenda parlamentar", "emendas parlamentares"], ["reduc", "limit", "corte", "diminu"]],
+  "Fundos partidário e eleitoral": [["fundo partidario", "fundo eleitoral", "fundo especial de financiamento"], ["reduc", "limit", "corte", "diminu"]],
+  "Fundeb": [["fundeb"], ["alimentacao escolar", "transporte escolar", "tempo integral", "jornada integral"]],
+  "Despesas administrativas": [["despesa administrativa", "despesas administrativas", "gasto administrativo"], ["reduc", "limit", "corte", "diminu"]],
+  "Vinculações orçamentárias": [["vinculacao de receita", "vinculacoes de receitas", "piso obrigatorio", "pisos de despesas"], ["ved", "proib", "restr", "criacao", "instituicao"]],
+  "Precatórios": [["precatorio"], ["negoci", "acordo", "antecip", "valor devido"]],
+  "Fundo de investimentos": [["fundo de investimento", "fundo para investimentos"], ["economia de despesas", "reducao de despesas", "contencao de gastos"]],
+ },
+ "PL": {
+  "Tributação das big techs": [["plataforma digital", "plataformas digitais", "economia digital", "big tech", "servicos digitais"], ["tribut", "contribuicao", "imposto", "incidencia"]],
+  "CSLL dos bancos": [["csll", "contribuicao social sobre o lucro"], ["banco", "instituicao financeira", "instituicoes financeiras"], ["aliquota", "majoracao", "elevacao", "aumento"]],
+  "Tributação da renda agrícola": [["atividade rural", "renda agricola", "rendimento rural"], ["altas rendas", "tributacao minima", "imposto de renda"]],
+  "Benefícios tributários": [["beneficio fiscal", "beneficios fiscais", "beneficio tributario", "incentivo fiscal"], ["reduc", "corte", "limit"]],
+  "Compensação tributária": [["compensacao tributaria", "compensacao cruzada", "compensacao de tributos"], ["restr", "ved", "limit", "contribuicoes previdenciarias"]],
+ }
 }
-
-TEMAS_PL = {
-    "Tributação das big techs": [
-        "plataformas digitais",
-        "big techs",
-        "contribuicao digital"
-    ],
-    "CSLL dos bancos": [
-        "csll instituicoes financeiras",
-        "contribuicao social bancos",
-        "csll bancos"
-    ],
-    "Tributação da renda agrícola": [
-        "renda agricola altas rendas",
-        "rendimentos atividade rural",
-        "tributacao minima atividade rural"
-    ],
-    "Benefícios tributários": [
-        "reducao de beneficios fiscais",
-        "corte de beneficios tributarios",
-        "divida publica beneficios fiscais"
-    ],
-    "Compensação tributária": [
-        "compensacao cruzada",
-        "compensacao tributaria previdenciaria",
-        "restricao a compensacao tributaria"
-    ]
-}
-
 
 def normalizar(texto):
-    texto = unicodedata.normalize("NFD", texto.lower())
-    texto = "".join(
-        c for c in texto
-        if unicodedata.category(c) != "Mn"
-    )
-    return re.sub(r"\s+", " ", texto)
+    texto = unicodedata.normalize("NFD", str(texto or "").lower())
+    return re.sub(r"\s+", " ", "".join(c for c in texto if unicodedata.category(c) != "Mn"))
 
-
-def identificar_temas(texto, tipo):
-
+def identificar(texto, tipo):
     texto = normalizar(texto)
+    return [nome for nome, grupos in REGRAS["PEC" if tipo == "PEC" else "PL"].items()
+            if all(any(normalizar(t) in texto for t in grupo) for grupo in grupos)]
 
-    def contem(termos):
-        return any(
-            normalizar(termo) in texto
-            for termo in termos
-        )
+def obter_json(url, params=None):
+    r = SESSION.get(url, params=params, timeout=60)
+    r.raise_for_status()
+    return r.json()
 
-    encontrados = []
-
-    if tipo == "PEC":
-
-        criterios = {
-
-            "Limite de crescimento das despesas": (
-                contem(["despesas", "gastos", "limite fiscal"])
-                and contem([
-                    "crescimento real",
-                    "limite de crescimento",
-                    "teto de crescimento"
-                ])
-            ),
-
-            "Emendas parlamentares": (
-                contem(["emendas parlamentares"])
-                and contem([
-                    "reducao", "limitacao",
-                    "corte", "diminuicao"
-                ])
-            ),
-
-            "Fundos partidário e eleitoral": (
-                contem([
-                    "fundo partidario",
-                    "fundo eleitoral",
-                    "fundo especial de financiamento"
-                ])
-                and contem([
-                    "reducao", "corte",
-                    "limitacao", "diminuicao"
-                ])
-            ),
-
-            "Fundeb": (
-                contem(["fundeb"])
-                and contem([
-                    "alimentacao escolar",
-                    "transporte escolar",
-                    "tempo integral",
-                    "jornada integral"
-                ])
-            ),
-
-            "Despesas administrativas": (
-                contem([
-                    "despesas administrativas",
-                    "gastos administrativos"
-                ])
-                and contem([
-                    "reducao", "corte",
-                    "limitacao", "diminuicao"
-                ])
-            ),
-
-            "Vinculações orçamentárias": (
-                contem([
-                    "vinculacao de receitas",
-                    "vinculacoes de receitas",
-                    "pisos obrigatorios",
-                    "pisos de despesas"
-                ])
-                and contem([
-                    "vedacao", "proibicao",
-                    "restricao", "criacao",
-                    "instituicao"
-                ])
-            ),
-
-            "Precatórios": (
-                contem(["precatorios"])
-                and contem([
-                    "negociacao",
-                    "acordo",
-                    "antecipacao",
-                    "valor devido"
-                ])
-            ),
-
-            "Fundo de investimentos": (
-                contem([
-                    "fundo de investimentos",
-                    "fundo para investimentos"
-                ])
-                and contem([
-                    "economia de despesas",
-                    "reducao de despesas",
-                    "contencao de gastos"
-                ])
-            )
-        }
-
-    else:
-
-        criterios = {
-
-            "Tributação das big techs": (
-                contem([
-                    "plataformas digitais",
-                    "grandes empresas de tecnologia",
-                    "big techs",
-                    "servicos digitais"
-                ])
-                and contem([
-                    "tributacao",
-                    "contribuicao",
-                    "imposto",
-                    "incidencia tributaria"
-                ])
-            ),
-
-            "CSLL dos bancos": (
-                contem([
-                    "csll",
-                    "contribuicao social sobre o lucro"
-                ])
-                and contem([
-                    "bancos",
-                    "instituicoes financeiras",
-                    "instituicoes bancarias"
-                ])
-                and contem([
-                    "aliquota",
-                    "majoracao",
-                    "elevacao",
-                    "aumento"
-                ])
-            ),
-
-            "Tributação da renda agrícola": (
-                contem([
-                    "atividade rural",
-                    "renda agricola",
-                    "rendimentos rurais"
-                ])
-                and contem([
-                    "altas rendas",
-                    "tributacao minima",
-                    "imposto de renda"
-                ])
-            ),
-
-            "Benefícios tributários": (
-                contem([
-                    "beneficios fiscais",
-                    "beneficios tributarios",
-                    "incentivos fiscais"
-                ])
-                and contem([
-                    "reducao",
-                    "corte",
-                    "limitacao"
-                ])
-            ),
-
-            "Compensação tributária": (
-                contem([
-                    "compensacao tributaria",
-                    "compensacao cruzada",
-                    "compensacao de tributos"
-                ])
-                and contem([
-                    "restricao",
-                    "vedacao",
-                    "limitacao",
-                    "contribuicoes previdenciarias"
-                ])
-            )
-        }
-
-    for tema, corresponde in criterios.items():
-
-        if corresponde:
-            encontrados.append(tema)
-
-    return encontrados
-
-def consultar_camara(tipo, ano):
-
-    parametros = {
-        "siglaTipo": tipo,
-        "dataInicio": "2026-12-07",
-        "dataFim": datetime.now().strftime("%Y-%m-%d"),
-        "itens": 100,
-        "ordem": "ASC",
-        "ordenarPor": "id"
-    }
-
-    proposicoes = []
-    url = API
-    paginas = 0
-
+def camara(tipo):
+    params = {"siglaTipo": tipo, "dataInicio": INICIO, "dataFim": date.today().isoformat(),
+              "itens": 100, "ordem": "ASC", "ordenarPor": "id"}
+    url = CAMARA
+    vistos = set()
     while url:
+        if url in vistos:
+            raise RuntimeError("Paginação cíclica na Câmara")
+        vistos.add(url)
+        dados = obter_json(url, params)
+        for item in dados.get("dados", []):
+            yield item
+        url = next((l.get("href") for l in dados.get("links", []) if l.get("rel") == "next"), None)
+        params = None
 
-        resposta = requests.get(
-            url,
-            params=parametros,
-            timeout=30
-        )
-
-        resposta.raise_for_status()
-
-        resultado = resposta.json()
-
-        proposicoes.extend(
-            resultado.get("dados", [])
-        )
-
-        proxima_pagina = next(
-            (
-                link.get("href")
-                for link in resultado.get("links", [])
-                if link.get("rel") == "next"
-            ),
-            None
-        )
-
-        url = proxima_pagina
-
-        # Os links de paginacao ja incluem os parametros
-        parametros = None
-
-        paginas += 1
-
-        if paginas > 1000:
-            raise RuntimeError(
-                "Limite de seguranca de paginacao atingido"
-            )
-
-    print(
-        f"{tipo}: {len(proposicoes)} proposicoes consultadas"
-    )
-
-    return proposicoes
-
-def consultar_senado(tipo):
-
-    url = "https://legis.senado.leg.br/dadosabertos/processo"
-
-    parametros = {
-        "dataInicioApresentacao": "2026-12-07",
-        "dataFimApresentacao": datetime.now().strftime("%Y-%m-%d"),
-        "casa": "SF"
-    }
-
-    resposta = requests.get(
-        url,
-        params=parametros,
-        headers={"Accept": "application/json"},
-        timeout=60
-    )
-
-    resposta.raise_for_status()
-
-    dados = resposta.json()
-
+def senado():
+    # Endpoint já testado no histórico da configuração. Validar cobertura diariamente.
+    dados = obter_json(SENADO, {"dataInicioApresentacao": INICIO,
+                                   "dataFimApresentacao": date.today().isoformat(), "casa": "SF"})
     if not isinstance(dados, list):
-        raise ValueError(
-            "Formato inesperado na resposta do Senado"
-        )
+        raise ValueError("Resposta inesperada do Senado")
+    return [x for x in dados if x.get("casaIdentificadora") == "SF"
+            and INICIO <= str(x.get("dataApresentacao", ""))[:10] <= date.today().isoformat()]
 
-    print(
-        f"Senado: {len(dados)} registros recebidos "
-        f"para o periodo consultado"
-    )
+def detalhes_camara(item):
+    # Consulta metadados do inteiro teor; não extrai PDF/DOC nesta versão.
+    detalhe = obter_json(f"{CAMARA}/{item['id']}").get("dados", {})
+    return detalhe.get("ementaDetalhada", ""), detalhe.get("urlInteiroTeor", "")
 
-    for item in dados:
-        print(
-            "Registro Senado:",
-            item.get("identificacao"),
-            "| Data:",
-            item.get("dataApresentacao"),
-            "| Casa:",
-            item.get("casaIdentificadora")
-        )
-
-    proposicoes = []
-
-    for item in dados:
-
-        identificacao = item.get("identificacao", "")
-
-        if not identificacao.startswith(tipo + " "):
-            continue
-
-        if item.get("casaIdentificadora") != "SF":
-            continue
-
-        data_apresentacao = item.get(
-            "dataApresentacao", ""
-        )
-
-        if not data_apresentacao:
-            continue
-
-        if data_apresentacao[:10] < "2026-12-07":
-            continue
-
-        proposicoes.append(item)
-
-    print(
-        f"Senado - {tipo}: "
-        f"{len(proposicoes)} proposicoes consultadas"
-    )
-
-    return proposicoes
-
-def consultar_detalhes_camara(id_proposicao):
-
-    url = f"{API}/{id_proposicao}"
-
-    resposta = requests.get(
-        url,
-        headers={"Accept": "application/json"},
-        timeout=30
-    )
-
-    resposta.raise_for_status()
-
-    dados = resposta.json().get("dados", {})
-
-    return {
-        "id": id_proposicao,
-        "ementa": dados.get("ementa", ""),
-        "ementaDetalhada": dados.get("ementaDetalhada", ""),
-        "urlInteiroTeor": dados.get("urlInteiroTeor", "")
-    }
+def exibir(casa, identificacao, ementa, temas, link, inteiro_teor=""):
+    print(f"CANDIDATO | {casa} | {identificacao} | {', '.join(temas)}")
+    print(f"Ementa: {ementa}")
+    print(f"Fonte: {link}")
+    if inteiro_teor:
+        print(f"Inteiro teor (endereço, não analisado): {inteiro_teor}")
+    print("Classificação: preliminar; exige conferência humana")
 
 def executar():
-    print("Iniciando monitoramento legislativo")
-
-    ano = datetime.now().year
-
-    for tipo in ["PEC", "PL", "PLP"]:
-
-        print(f"\nConsultando {tipo}")
-
-        proposicoes = consultar_camara(tipo, ano)
-
-        for proposicao in proposicoes:
-
-            ementa = proposicao.get("ementa", "")
-
-            temas = identificar_temas(ementa, tipo)
-
+    if date.today().isoformat() < INICIO:
+        raise RuntimeError("Data atual anterior ao início do monitoramento")
+    total = 0
+    for tipo in ("PEC", "PL", "PLP"):
+        quantidade = 0
+        for item in camara(tipo):
+            quantidade += 1
+            ementa = item.get("ementa", "")
+            temas = identificar(ementa, tipo)
             if temas:
-
-                print("\nPROPOSICAO POTENCIALMENTE RELEVANTE")
-
-                print(
-                    f"Proposicao: {tipo} "
-                    f"{proposicao.get('numero')}/{ano}"
-                )
-
-                print(f"Ementa: {ementa}")
-
-                print("Temas identificados:")
-
-                for tema in temas:
-                    print(f"- {tema}")
-
-                print(
-                    f"Link: {proposicao.get('uri')}"
-                )
-
-    print("\nIniciando consulta ao Senado Federal")
-
-    for tipo in ["PEC", "PL", "PLP"]:
-
-        print(f"\nConsultando Senado - {tipo}")
-
-        proposicoes = consultar_senado(tipo)
-
-        for proposicao in proposicoes:
-
-            ementa = proposicao.get("ementa", "")
-
-            temas = identificar_temas(ementa, tipo)
-
-            if temas:
-
-                print("\nPROPOSICAO POTENCIALMENTE RELEVANTE")
-
-                print(
-                    f"Proposicao: "
-                    f"{proposicao.get('identificacao')}"
-                )
-
-                print(f"Ementa: {ementa}")
-
-                print("Temas identificados:")
-
-                for tema in temas:
-                    print(f"- {tema}")
-
-                print(
-                    "Link: "
-                    "https://legis.senado.leg.br/dadosabertos/processo/"
-                    f"{proposicao.get('id')}"
-                )
-
-    print("\nMonitoramento concluido")
-
+                detalhe, url_teor = detalhes_camara(item)
+                # Ementa detalhada pode revelar temas adicionais.
+                temas = sorted(set(temas + identificar(ementa + " " + detalhe, tipo)))
+                exibir("Câmara", f"{tipo} {item.get('numero')}/{item.get('ano')}", ementa,
+                       temas, item.get("uri", ""), url_teor)
+                total += 1
+        print(f"Câmara {tipo}: {quantidade} registros examinados")
+    registros = senado()
+    print(f"Senado: {len(registros)} registros no período")
+    for item in registros:
+        identificacao = item.get("identificacao", "")
+        tipo = identificacao.split(" ", 1)[0]
+        if tipo not in ("PEC", "PL", "PLP"):
+            continue
+        ementa = item.get("ementa", "")
+        temas = identificar(ementa, tipo)
+        if temas:
+            exibir("Senado", identificacao, ementa, temas,
+                   f"{SENADO}/{item.get('id', '')}")
+            total += 1
+    print(f"Concluído: {total} candidatos temáticos; nenhum alerta enviado.")
 
 if __name__ == "__main__":
     executar()
