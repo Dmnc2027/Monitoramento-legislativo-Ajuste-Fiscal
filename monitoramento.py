@@ -41,6 +41,45 @@ def normalizar(texto):
     texto = unicodedata.normalize("NFD", str(texto or "").lower())
     return re.sub(r"\s+", " ", "".join(c for c in texto if unicodedata.category(c) != "Mn"))
 
+def analisar_por_trechos(texto, tipo):
+
+    if not texto:
+        return {}
+
+    texto = normalizar(texto)
+
+    # Divide o documento em trechos menores
+    tamanho = 1500
+    sobreposicao = 300
+
+    resultados = {}
+
+    inicio = 0
+
+    while inicio < len(texto):
+
+        fim = min(inicio + tamanho, len(texto))
+
+        trecho = texto[inicio:fim]
+
+        temas = identificar(trecho, tipo)
+
+        for tema in temas:
+
+            if tema not in resultados:
+                resultados[tema] = []
+
+            resultados[tema].append(
+                trecho[:500]
+            )
+
+        if fim == len(texto):
+            break
+
+        inicio = fim - sobreposicao
+
+    return resultados
+
 def identificar(texto, tipo):
     texto = normalizar(texto)
     return [nome for nome, grupos in REGRAS["PEC" if tipo == "PEC" else "PL"].items()
