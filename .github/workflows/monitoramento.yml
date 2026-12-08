@@ -6,8 +6,12 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
+
+concurrency:
+  group: monitoramento-legislativo
+  cancel-in-progress: false
 
 jobs:
   monitoramento:
