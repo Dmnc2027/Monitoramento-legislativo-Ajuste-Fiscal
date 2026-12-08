@@ -78,6 +78,90 @@ def detalhes_camara(item):
     detalhe = obter_json(f"{CAMARA}/{item['id']}").get("dados", {})
     return detalhe.get("ementaDetalhada", ""), detalhe.get("urlInteiroTeor", "")
 
+def criar_alerta(casa, identificacao, temas, ementa, link):
+
+    token = os.environ.get("GITHUB_TOKEN")
+    repositorio = os.environ.get("GITHUB_REPOSITORY")
+
+    if not token or not repositorio:
+        raise RuntimeError(
+            "Credenciais do GitHub não disponíveis"
+        )
+
+    api = f"https://api.github.com/repos/{repositorio}/issues"
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+    }
+
+    titulo = f"[ALERTA LEGISLATIVO] {casa} - {identificacao}"
+
+    # Verifica todas as Issues, abertas ou fechadas.
+    pagina = 1
+
+    while True:
+        resposta = requests.get(
+            api,
+            headers=headers,
+            params={
+                "state": "all",
+                "per_page": 100,
+                "page": pagina
+            },
+            timeout=30
+        )
+
+        resposta.raise_for_status()
+
+        registros = resposta.json()
+
+        for registro in registros:
+            if "pull_request" not in registro:
+                if registro.get("title") == titulo:
+                    print(f"Alerta já registrado: {identificacao}")
+                    return
+
+        if len(registros) < 100:
+            break
+
+        pagina += 1
+
+    corpo = f"""
+## Nova proposição potencialmente relevante
+
+**Casa legislativa:** {casa}
+
+**Proposição:** {identificacao}
+
+**Medidas identificadas:**
+{chr(10).join("- " + tema for tema in temas)}
+
+**Ementa:**
+{ementa}
+
+**Fonte oficial:**
+{link}
+
+**Observação:** identificação temática preliminar,
+sujeita à conferência do inteiro teor.
+"""
+
+    resposta = requests.post(
+        api,
+        headers=headers,
+        json={
+            "title": titulo,
+            "body": corpo
+        },
+        timeout=30
+    )
+
+    resposta.raise_for_status()
+
+    print(f"ALERTA CRIADO: {identificacao}")
+
 def exibir(casa, identificacao, ementa, temas, link, inteiro_teor=""):
     print(f"CANDIDATO | {casa} | {identificacao} | {', '.join(temas)}")
     print(f"Ementa: {ementa}")
