@@ -219,31 +219,7 @@ def exibir(casa, identificacao, ementa, temas, link, inteiro_teor=""):
     )
 
 def executar():
-    print("\nTESTE DE LEITURA DO INTEIRO TEOR")
-
-    detalhes = obter_json(
-        f"{CAMARA}/2662639"
-    ).get("dados", {})
-
-    url_documento = detalhes.get("urlInteiroTeor", "")
-
-    print("Proposicao: PL 6155/2026")
-    print(f"Endereco do documento: {url_documento}")
-
-    texto = extrair_texto_pdf(url_documento)
-
-    if texto:
-        print("Extracao realizada com sucesso")
-        print(f"Caracteres extraidos: {len(texto)}")
-
-        temas = identificar(texto, "PL")
-
-        print(f"Temas identificados: {temas}")
-
-    else:
-        print(
-            "Nao foi possivel extrair texto do documento."
-        ) 
+    
     if date.today().isoformat() < INICIO:
         raise RuntimeError("Data atual anterior ao início do monitoramento")
     total = 0
