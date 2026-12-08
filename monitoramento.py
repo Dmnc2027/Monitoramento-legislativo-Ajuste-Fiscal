@@ -41,6 +41,31 @@ def normalizar(texto):
     texto = unicodedata.normalize("NFD", str(texto or "").lower())
     return re.sub(r"\s+", " ", "".join(c for c in texto if unicodedata.category(c) != "Mn"))
 
+def separar_texto_normativo(texto):
+
+    if not texto:
+        return ""
+
+    texto_normalizado = normalizar(texto)
+
+    marcadores = [
+        "justificacao",
+        "justificativa"
+    ]
+
+    posicoes = []
+
+    for marcador in marcadores:
+        posicao = texto_normalizado.find(marcador)
+
+        if posicao >= 0:
+            posicoes.append(posicao)
+
+    if posicoes:
+        return texto[:min(posicoes)]
+
+    return texto
+
 def analisar_por_trechos(texto, tipo):
 
     if not texto:
