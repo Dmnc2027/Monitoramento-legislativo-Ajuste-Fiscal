@@ -129,24 +129,62 @@ def identificar_temas(texto, tipo):
     return encontrados
 
 def consultar_camara(tipo, ano):
+
     parametros = {
         "siglaTipo": tipo,
-        "ano": ano,
+        "dataInicio": "2026-12-07",
+        "dataFim": datetime.now().strftime("%Y-%m-%d"),
         "itens": 100,
-        "ordem": "DESC",
+        "ordem": "ASC",
         "ordenarPor": "id"
     }
 
-    resposta = requests.get(
-        API,
-        params=parametros,
-        timeout=30
+    proposicoes = []
+    url = API
+    paginas = 0
+
+    while url:
+
+        resposta = requests.get(
+            url,
+            params=parametros,
+            timeout=30
+        )
+
+        resposta.raise_for_status()
+
+        resultado = resposta.json()
+
+        proposicoes.extend(
+            resultado.get("dados", [])
+        )
+
+        proxima_pagina = next(
+            (
+                link.get("href")
+                for link in resultado.get("links", [])
+                if link.get("rel") == "next"
+            ),
+            None
+        )
+
+        url = proxima_pagina
+
+        # Os links de paginacao ja incluem os parametros
+        parametros = None
+
+        paginas += 1
+
+        if paginas > 1000:
+            raise RuntimeError(
+                "Limite de seguranca de paginacao atingido"
+            )
+
+    print(
+        f"{tipo}: {len(proposicoes)} proposicoes consultadas"
     )
 
-    resposta.raise_for_status()
-
-    return resposta.json().get("dados", [])
-
+    return proposicoes
 
 def executar():
     print("Iniciando monitoramento legislativo")
