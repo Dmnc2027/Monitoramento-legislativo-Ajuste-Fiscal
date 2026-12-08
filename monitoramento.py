@@ -271,7 +271,7 @@ def executar():
                     f"Link: {proposicao.get('uri')}"
                 )
 
- print("\nIniciando consulta ao Senado Federal")
+    print("\nIniciando consulta ao Senado Federal")
 
     for tipo in ["PEC", "PL", "PLP"]:
 
