@@ -558,6 +558,22 @@
       "proposicao": "PL 6242/2026",
       "data_exame": "2026-12-10",
       "temas": []
+    },
+    "2664325": {
+      "proposicao": "PEC 26/2026",
+      "data_exame": "2026-12-10",
+      "temas": [
+        "Emendas parlamentares",
+        "Fundos partidário e eleitoral",
+        "Limite de crescimento das despesas",
+        "Precatórios",
+        "Vinculações orçamentárias"
+      ]
+    },
+    "2664337": {
+      "proposicao": "PL 6244/2026",
+      "data_exame": "2026-12-10",
+      "temas": []
     }
   },
   "senado": {}
