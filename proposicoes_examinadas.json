@@ -619,6 +619,18 @@
       "proposicao": "PL 6254/2026",
       "data_exame": "2026-12-11",
       "temas": []
+    },
+    "2664830": {
+      "proposicao": "PL 6255/2026",
+      "data_exame": "2026-12-11",
+      "temas": []
+    },
+    "2664813": {
+      "proposicao": "PLP 345/2026",
+      "data_exame": "2026-12-11",
+      "temas": [
+        "Benefícios tributários"
+      ]
     }
   },
   "senado": {}
