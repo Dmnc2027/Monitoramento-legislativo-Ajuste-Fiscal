@@ -676,6 +676,13 @@
       "proposicao": "PL 6265/2026",
       "data_exame": "2026-12-14",
       "temas": []
+    },
+    "2665046": {
+      "proposicao": "PL 6266/2026",
+      "data_exame": "2026-12-14",
+      "temas": [
+        "Benefícios tributários"
+      ]
     }
   },
   "senado": {}
