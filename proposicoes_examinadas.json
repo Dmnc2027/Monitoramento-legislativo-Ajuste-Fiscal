@@ -943,6 +943,18 @@
       "proposicao": "PL 6349/2026",
       "data_exame": "2026-12-16",
       "temas": []
+    },
+    "2666842": {
+      "proposicao": "PL 6354/2026",
+      "data_exame": "2026-12-16",
+      "temas": []
+    },
+    "2666851": {
+      "proposicao": "PLP 356/2026",
+      "data_exame": "2026-12-16",
+      "temas": [
+        "Tributação das big techs"
+      ]
     }
   },
   "senado": {}
