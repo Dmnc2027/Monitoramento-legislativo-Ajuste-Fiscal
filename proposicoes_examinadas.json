@@ -1617,6 +1617,35 @@
       "proposicao": "PL 6487/2026",
       "data_exame": "2026-12-21",
       "temas": []
+    },
+    "2667769": {
+      "proposicao": "PL 6493/2026",
+      "data_exame": "2026-12-21",
+      "temas": []
+    },
+    "2667771": {
+      "proposicao": "PL 6494/2026",
+      "data_exame": "2026-12-21",
+      "temas": []
+    },
+    "2667773": {
+      "proposicao": "PL 6495/2026",
+      "data_exame": "2026-12-21",
+      "temas": []
+    },
+    "2667774": {
+      "proposicao": "PL 6496/2026",
+      "data_exame": "2026-12-21",
+      "temas": [
+        "Tributação das big techs"
+      ]
+    },
+    "2667776": {
+      "proposicao": "PL 6497/2026",
+      "data_exame": "2026-12-21",
+      "temas": [
+        "Tributação das big techs"
+      ]
     }
   },
   "senado": {}
